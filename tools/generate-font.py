@@ -13,7 +13,7 @@ from fontTools.svgLib.path import parse_path
 
 FAMILY_NAME = "Mimesia Hearts"
 STYLE_NAME = "Regular"
-OUTPUT = Path(__file__).resolve().parent.parent / "dist" / "MimesiaHearts-Regular.ttf"
+OUTPUT = Path(__file__).resolve().parent.parent / "dist" / "mimesia.ttf"
 
 UPM = 1000
 ASCENT = 950

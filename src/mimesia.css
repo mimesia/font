@@ -1,0 +1,20 @@
+@font-face {
+    font-family: "mimesia";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src:
+            url("https://hetcdn.nl/fonts/mimesia.woff2") format("woff2"),
+            url("https://hetcdn.nl/fonts/mimesia.woff") format("woff"),
+            url("https://hetcdn.nl/fonts/mimesia.ttf") format("truetype");
+}
+
+:root {
+    --font--mimesia: "mimesia", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+.font--mimesia {
+    font-family: var(--font--mimesia);
+    font-weight: 400;
+    font-style: normal;
+}
