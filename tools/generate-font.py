@@ -13,7 +13,12 @@ from fontTools.svgLib.path import parse_path
 
 FAMILY_NAME = "Mimesia Hearts"
 STYLE_NAME = "Regular"
-OUTPUT = Path(__file__).resolve().parent.parent / "dist" / "mimesia.ttf"
+OUTPUT_TTF = Path(__file__).resolve().parent.parent / "dist" / "mimesia.ttf"
+OUTPUT_WOFF = OUTPUT_TTF.with_suffix(".woff")
+OUTPUT_WOFF2 = OUTPUT_TTF.with_suffix(".woff2")
+
+# Backwards-compatible alias for older code that imported OUTPUT.
+OUTPUT = OUTPUT_TTF
 
 UPM = 1000
 ASCENT = 950
@@ -120,7 +125,42 @@ def build_logo_outline():
     return tt_pen.glyph()
 
 
-def build_font(output: Path) -> None:
+def save_font_files(font, output_ttf: Path) -> list[Path]:
+    """
+    Save the same font as TTF, WOFF, and WOFF2.
+
+    WOFF2 export requires the Brotli Python package, which is normally
+    installed with fontTools' WOFF extras.
+    """
+    output_ttf.parent.mkdir(parents=True, exist_ok=True)
+
+    output_paths = [
+        output_ttf,
+        output_ttf.with_suffix(".woff"),
+        output_ttf.with_suffix(".woff2"),
+    ]
+
+    font.flavor = None
+    font.save(output_paths[0])
+
+    font.flavor = "woff"
+    font.save(output_paths[1])
+
+    try:
+        font.flavor = "woff2"
+        font.save(output_paths[2])
+    except ImportError as exc:
+        raise RuntimeError(
+            "Could not export WOFF2. Install Brotli support with: "
+            "python -m pip install 'fonttools[woff]' brotli"
+        ) from exc
+    finally:
+        font.flavor = None
+
+    return output_paths
+
+
+def build_font(output: Path) -> list[Path]:
     heart_glyph_names = [glyph_name for _, glyph_name, _, _ in HEARTS]
     selector_glyph_names = list(VARIATION_SELECTORS.values())
 
@@ -215,14 +255,15 @@ def build_font(output: Path) -> None:
 
     font["COLR"] = buildCOLR(color_layers, version=0)
 
-    output.parent.mkdir(parents=True, exist_ok=True)
-    font.save(output)
+    return save_font_files(font, output)
 
 
 def main() -> None:
-    build_font(OUTPUT)
+    output_paths = build_font(OUTPUT_TTF)
 
-    print(f"Wrote {OUTPUT.resolve()}")
+    print("Wrote:")
+    for output_path in output_paths:
+        print(f"  {output_path.resolve()}")
     print()
     print("Mapped glyphs:")
 
