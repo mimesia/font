@@ -39,14 +39,15 @@ LOGO_PATH_D = (
     "30.22,21.45t12.87,53.1q0,68.64-60.06,77.6Z"
 )
 
-# U+2665 gets the original Mimesia blue.
+# U+2665 gets a normal monochrome outline, so in CSS/web usage it follows
+# the surrounding text color (`currentColor`) instead of using COLR/CPAL.
 # The emoji hearts get matching color variants.
 #
 # Note: ❤️ is technically U+2764 + U+FE0F.
 # This font maps U+2764, and includes zero-width FE0E/FE0F glyphs
 # so the variation selector does not create a missing-glyph box.
 HEARTS = [
-    (0x2665, "heartSuit", "Mimesia blue", "#2269ca"),       # ♥ BLACK HEART SUIT
+    (0x2665, "heartSuit", "currentColor", None),            # ♥ BLACK HEART SUIT
     (0x2764, "redHeart", "red", "#e0245e"),                # ❤ / ❤️ RED HEART
     (0x1F9E1, "orangeHeart", "orange", "#ff8c00"),         # 🧡
     (0x1F49B, "yellowHeart", "yellow", "#ffcc00"),         # 💛
@@ -60,6 +61,13 @@ HEARTS = [
     (0x1FA75, "lightBlueHeart", "light blue", "#7dd3fc"),  # 🩵
     (0x1FA76, "greyHeart", "grey", "#8f949b"),             # 🩶
 ]
+
+COLOR_HEARTS = [
+    heart
+    for heart in HEARTS
+    if heart[3] is not None
+]
+
 
 VARIATION_SELECTORS = {
     0xFE0E: "uniFE0E",
@@ -130,6 +138,10 @@ def build_font(output: Path) -> None:
     glyphs = {name: empty_glyph() for name in glyph_order}
     glyphs["logoShape"] = build_logo_outline()
 
+    # U+2665 is intentionally a normal monochrome glyph, not a COLR glyph.
+    # Browsers/text engines can therefore paint it with the current text color.
+    glyphs["heartSuit"] = build_logo_outline()
+
     fb.setupGlyf(glyphs)
 
     metrics = {name: (ADVANCE, 0) for name in glyph_order}
@@ -179,10 +191,11 @@ def build_font(output: Path) -> None:
 
     font = fb.font
 
-    # One palette. Each heart glyph points to a different palette entry.
+    # One palette. Only explicitly colored emoji hearts are included.
+    # The monochrome U+2665 glyph is excluded so it can use currentColor.
     palette = [
         hex_to_rgba_float(hex_color)
-        for _, _, _, hex_color in HEARTS
+        for _, _, _, hex_color in COLOR_HEARTS
     ]
 
     font["CPAL"] = buildCPAL(
@@ -190,11 +203,14 @@ def build_font(output: Path) -> None:
         nameTable=font["name"],
     )
 
-    # COLR v0: every visible glyph is one layer using the same outline,
+    # COLR v0: every colored emoji glyph is one layer using the same outline,
     # but with a different CPAL palette index.
+    #
+    # U+2665 / heartSuit is deliberately not listed here. Because it has a
+    # normal glyf outline and no COLR layer, it renders as currentColor.
     color_layers = {
         glyph_name: [("logoShape", palette_index)]
-        for palette_index, (_, glyph_name, _, _) in enumerate(HEARTS)
+        for palette_index, (_, glyph_name, _, _) in enumerate(COLOR_HEARTS)
     }
 
     font["COLR"] = buildCOLR(color_layers, version=0)
